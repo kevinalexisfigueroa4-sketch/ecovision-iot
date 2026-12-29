@@ -1,0 +1,455 @@
+@import "leaflet/dist/leaflet.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #f4f7f6;
+    background-image: radial-gradient(circle at 85% 0%, rgba(16, 185, 129, 0.06) 0%, transparent 45%);
+    color: #0f172a;
+    transition: background-color 0.2s ease, color 0.2s ease;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: 150ms;
+  }
+
+  table th {
+    letter-spacing: 0.04em;
+    font-weight: 600;
+  }
+}
+
+/* Scrollbars modernos y delgados (claro y oscuro) */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.7);
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(71, 85, 105, 0.6);
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.85);
+}
+
+/* Transición suave al cambiar de módulo (sin forwards para no dejar transform activo) */
+@keyframes ecoFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.eco-page-enter {
+  animation: ecoFadeUp 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes ecoToastIn {
+  from {
+    opacity: 0;
+    transform: translateX(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.eco-toast-in {
+  animation: ecoToastIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+::selection {
+  background-color: rgba(16, 185, 129, 0.22);
+  color: #064e3b;
+}
+
+html.dark ::selection {
+  background-color: rgba(52, 211, 153, 0.28);
+  color: #ecfdf5;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================
+   EcoVision Dark Mode (persistente via html.dark)
+   ========================================================= */
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body {
+  background-color: #0b1120;
+  color: #f1f5f9;
+}
+
+/* Superficies y tarjetas */
+html.dark .bg-surface {
+  background-color: #0b1120 !important;
+}
+
+html.dark .bg-surface\/90,
+html.dark .bg-surface\/80,
+html.dark .bg-surface\/70,
+html.dark .bg-surface\/60,
+html.dark .bg-surface\/50 {
+  background-color: rgba(22, 34, 53, 0.85) !important;
+}
+
+html.dark .bg-surface-card,
+html.dark .bg-white {
+  background-color: #111c2d !important;
+}
+
+html.dark .bg-surface-card\/95,
+html.dark .bg-surface-card\/90,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90,
+html.dark .bg-white\/85,
+html.dark .bg-white\/80 {
+  background-color: rgba(17, 28, 45, 0.92) !important;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-100 {
+  background-color: #162235 !important;
+}
+
+html.dark .hover\:bg-surface:hover,
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-slate-50:hover {
+  background-color: #1b2a41 !important;
+}
+
+/* Textos */
+html.dark .text-on-surface,
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+
+html.dark .text-slate-700 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .text-on-surface-muted,
+html.dark .text-slate-600,
+html.dark .text-slate-500 {
+  color: #94a3b8 !important;
+}
+
+html.dark .text-primary {
+  color: #34d399 !important;
+}
+
+html.dark .hover\:text-on-surface:hover {
+  color: #f8fafc !important;
+}
+
+/* Bordes y divisores */
+html.dark .border-border-subtle,
+html.dark .border-border-subtle\/80,
+html.dark .border-border-subtle\/60,
+html.dark .border-slate-200,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-200\/70,
+html.dark .border-slate-100 {
+  border-color: #24344d !important;
+}
+
+html.dark .bg-slate-200\/60 {
+  background-color: rgba(36, 52, 77, 0.75) !important;
+}
+
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1e2d42 !important;
+}
+
+html.dark .ring-white {
+  --tw-ring-color: #111c2d !important;
+}
+
+/* Contenedores semánticos y píldoras */
+html.dark .bg-mint-soft,
+html.dark .bg-mint-pill,
+html.dark .bg-mint-soft\/70,
+html.dark .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+}
+
+html.dark .bg-teal-50 {
+  background-color: rgba(20, 184, 166, 0.16) !important;
+}
+
+html.dark .bg-lime-50 {
+  background-color: rgba(132, 204, 22, 0.16) !important;
+}
+
+html.dark .text-emerald-800,
+html.dark .text-teal-800,
+html.dark .text-lime-800 {
+  color: #6ee7b7 !important;
+}
+
+html.dark .border-emerald-200,
+html.dark .border-teal-200,
+html.dark .border-lime-200 {
+  border-color: rgba(52, 211, 153, 0.35) !important;
+}
+
+html.dark .bg-critical-container,
+html.dark .bg-red-50 {
+  background-color: rgba(239, 68, 68, 0.16) !important;
+}
+
+html.dark .bg-warning-container,
+html.dark .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+}
+
+html.dark .bg-inactive-container {
+  background-color: #1e293b !important;
+}
+
+/* Botón flotante de plegar/desplegar sidebar */
+html.dark aside > button[aria-label*="menú"] {
+  background-color: #162235 !important;
+  border-color: #34d399 !important;
+  color: #34d399 !important;
+}
+
+/* Inputs, selects y textareas */
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #0f172a !important;
+  color: #f1f5f9 !important;
+  border-color: #2c3e58 !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* Sombras más sutiles en oscuro */
+html.dark .shadow-slate-200\/50 {
+  --tw-shadow-color: rgba(2, 6, 23, 0.6) !important;
+}
+
+/* Controles y popups de Leaflet en modo oscuro */
+html.dark .leaflet-popup-content-wrapper,
+html.dark .leaflet-popup-tip {
+  background-color: #111c2d !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark .leaflet-bar a {
+  background-color: #111c2d !important;
+  color: #e2e8f0 !important;
+  border-color: #24344d !important;
+}
+
+html.dark .leaflet-bar a:hover {
+  background-color: #1b2a41 !important;
+}
+
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+  z-index: 10;
+  font-family: "Inter", sans-serif;
+}
+
+.leaflet-control-attribution {
+  display: none !important;
+}
+
+/* =========================================================
+   Responsividad global (móvil / tablet)
+   ========================================================= */
+html,
+body {
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body,
+  main {
+    scroll-behavior: auto !important;
+  }
+  .eco-page-enter {
+    animation: none !important;
+  }
+}
+
+/* Modales: nunca más altos que la pantalla, con scroll interno */
+.fixed.inset-0.z-\[100\].items-center > div:not(.overflow-visible) {
+  max-height: calc(100dvh - 1.5rem);
+  overflow-y: auto;
+}
+
+@media (max-width: 639px) {
+  .fixed.inset-0.z-\[100\].items-center {
+    padding: 0.75rem !important;
+  }
+
+  /* Títulos de página un poco más compactos */
+  main h2.text-2xl {
+    font-size: 1.3rem;
+    line-height: 1.75rem;
+  }
+}
+
+/* Tablas → tarjetas apiladas en pantallas pequeñas
+   (cada celda recibe data-label automáticamente desde el encabezado de su columna) */
+@media (max-width: 767px) {
+  table.eco-rtable {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+  }
+
+  table.eco-rtable thead {
+    display: none;
+  }
+
+  table.eco-rtable tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    width: 100%;
+  }
+
+  table.eco-rtable tbody tr {
+    display: block;
+    width: 100%;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 1rem;
+    padding: 0.35rem 0.95rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px -8px rgba(6, 95, 70, 0.14);
+  }
+
+  table.eco-rtable tbody td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.9rem;
+    width: 100%;
+    padding: 0.6rem 0 !important;
+    text-align: right !important;
+    border-top: 1px dashed #e8edf3;
+    white-space: normal !important;
+    word-break: break-word;
+  }
+
+  table.eco-rtable tbody td:first-child {
+    border-top: 0;
+  }
+
+  table.eco-rtable tbody td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    max-width: 42%;
+    padding-top: 0.1rem;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    text-align: left;
+    color: #64748b;
+  }
+
+  table.eco-rtable tbody td[data-label=""]::before {
+    display: none;
+  }
+
+  table.eco-rtable tbody td[data-label=""] {
+    justify-content: center;
+    text-align: center !important;
+  }
+
+  table.eco-rtable tbody td > * {
+    min-width: 0;
+  }
+
+  table.eco-rtable tbody td > div,
+  table.eco-rtable tbody td > .flex,
+  table.eco-rtable tbody td > .inline-flex {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  /* Contenedores de tabla: sin scroll horizontal en móvil */
+  .overflow-x-auto:has(> table.eco-rtable) {
+    overflow-x: visible;
+  }
+
+  html.dark table.eco-rtable tbody tr {
+    background-color: #111c2d;
+    border-color: #24344d !important;
+    box-shadow: 0 4px 14px -8px rgba(2, 6, 23, 0.7);
+  }
+
+  html.dark table.eco-rtable tbody td {
+    border-top-color: #1e2d42;
+  }
+
+  html.dark table.eco-rtable tbody td::before {
+    color: #94a3b8;
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.marker-pulse::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  border: 2px solid #ef4444;
+  animation: pulse-ring 1.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
