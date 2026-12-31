@@ -174,7 +174,6 @@ export default function Layout() {
     { to: "/sensores", label: "Sensores", icon: Thermometer },
     { to: "/mediciones", label: "Mediciones e IA", icon: Activity },
     { to: "/alertas", label: "Alertas", icon: Bell, badge: openAlertsCount, badgeClass: "bg-critical text-white" },
-    { to: "/admin", label: user?.rol === "Administrador" ? "Administración" : "Mi Perfil", icon: Settings, end: true },
     ...(user?.rol === "Administrador"
       ? [
           {
@@ -193,6 +192,7 @@ export default function Layout() {
       badge: user?.rol === "Administrador" ? newSuggestionsCount : 0,
       badgeClass: "bg-emerald text-white",
     },
+    { to: "/admin", label: user?.rol === "Administrador" ? "Administración" : "Mi Perfil", icon: Settings, end: true },
   ];
 
   const shortRoleLabel =
