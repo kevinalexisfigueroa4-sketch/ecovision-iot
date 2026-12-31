@@ -1,20 +1,22 @@
-# EcoVision — Documentación de la API REST, WebSocket y MQTT (Semana 2)
+# EcoVision — Documentación de la API REST, WebSocket y MQTT (Semana 2 — Actualizado v3.1)
 
-- **Framework:** Python 3.14 + FastAPI + SQLAlchemy 2.0 + MySQL/MariaDB
-- **Documentación interactiva Swagger/OpenAPI:** `http://localhost:8000/docs`
-- **Autenticación:** Bearer JWT (`HS256`, expiración 8 horas, bcrypt) + Control de Acceso Basado en Roles (`Administrador`, `Biologo`, `Guardaparque`)
+- **Framework:** Python 3.12 + FastAPI + SQLAlchemy 2.0 + MySQL 8.0 / TiDB Cloud (TLS)
+- **Swagger en Producción:** https://ecovision-api-iw8d.onrender.com/docs
+- **Swagger Local:** `http://localhost:8000/docs`
+- **Autenticación:** Bearer JWT (`HS256`, expiración 8 horas, `bcrypt`) + Control de Acceso Basado en Roles (`Administrador`, `Biologo`, `Guardaparque`)
 
 ---
 
-## 1. Autenticación (`/api/v1/auth`)
+## 1. Autenticación y Perfil (`/api/v1/auth`)
 
 | Método | Ruta | Acceso | Descripción |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/auth/register` | Público | Registro de usuario con validación de contraseña fuerte, aceptación obligatoria de Términos y generación automática de `codigo_usuario` (`USR-ADM/BIO/GUA-###`) y `uuid_publico`. |
-| `POST` | `/api/v1/auth/login` | Público | Inicio de sesión seguro con correo y contraseña (bcrypt); devuelve JWT (con `code` y `uuid`) y perfil completo. |
+| `POST` | `/api/v1/auth/register` | Público | Registro con validación de nombre/apellidos, contraseña fuerte, aceptación Ley 1581 y **control de límite de 3 solicitudes por 24h por dirección IP** (`HTTP 429` + auditoría `REGISTRO_BLOQUEADO_IP`). Crea la cuenta en estado `Pendiente` con `uuid_publico` y `codigo_usuario = NULL`. |
+| `POST` | `/api/v1/auth/login` | Público | Verifica `bcrypt` y `estado_cuenta`: devuelve `HTTP 403` si está `Pendiente`, `Rechazado` (incluyendo `motivo_rechazo`) o `Inactivo`. Emite JWT con `uuid_publico`, `codigo_usuario`, `rol`, `id_departamento` e `id_reserva`. |
 | `POST` | `/api/v1/auth/forgot-password` | Público | Genera token temporal de recuperación (15 min, un solo uso). |
 | `POST` | `/api/v1/auth/reset-password` | Público | Restablece contraseña validando vigencia del token. |
-| `GET` | `/api/v1/auth/me` | Autenticado | Devuelve perfil del usuario autenticado incluyendo `codigo_usuario` y `uuid_publico`. |
+| `GET` | `/api/v1/auth/me` | Autenticado | Devuelve perfil completo incluyendo `codigo_usuario`, `uuid_publico`, zona asignada, `avatar_base64`, `portada_base64` y `portada_pos_y`. |
+| `PATCH` | `/api/v1/auth/me/media` | Autenticado | Persiste en MySQL la foto de perfil (`avatar_base64`), portada (`portada_base64`) y encuadre vertical (`portada_pos_y` 0–100) sincronizados entre dispositivos. |
 | `PUT` | `/api/v1/auth/change-password` | Autenticado | Actualiza contraseña verificando la clave actual. |
 
 ---
@@ -37,7 +39,7 @@
 | `GET` | `/api/v1/dispositivos` | Autenticado | Lista dispositivos filtrables por `id_departamento`, búsqueda `q` y `estado`. |
 | `GET` | `/api/v1/dispositivos/{id}` | Autenticado | Detalle del dispositivo, sensores hijos y serie reciente. |
 | `POST` | `/api/v1/dispositivos` | Administrador | Registra un dispositivo virtual validando `codigo_nodo` único. |
-| `PUT` | `/api/v1/dispositivos/{id}` | Administrador | Actualiza metadatos, coordenadas o batería del dispositivo. |
+| `PUT` | `/api/v1/dispositivos/{id}` | Administrador | Actualiza metadatos, coordenadas o batería; si `bateria_pct < 25%`, evalúa y dispara automáticamente la **alerta preventiva de batería baja** por WebSocket. |
 | `DELETE` | `/api/v1/dispositivos/{id}` | Administrador | Baja lógica (`estado_conexion = 'Inactivo'`) preservando historial (RNF-16). |
 
 ---
@@ -72,26 +74,40 @@
 
 | Método | Ruta | Acceso | Descripción |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/alertas` | Autenticado | Bandeja filtrable con contadores (`Abierta`, `En Atencion`, `Resuelta`) y responsable con `atendida_por_codigo`. |
+| `GET` | `/api/v1/alertas` | Autenticado | Bandeja filtrable por estado/severidad/origen con contadores (`Abierta`, `En Atencion`, `Resuelta`) y responsable (`atendida_por_codigo`). |
 | `PATCH` | `/api/v1/alertas/{id}/estado` | Todos los roles | Cambia estado exigiendo `nota_resolucion` >= 10 caracteres. |
 | `GET` / `POST` / `PUT` | `/api/v1/alertas/reglas` | Auth / Admin | Gestión de reglas estáticas (`>`, `<`, `!=`) y severidad. |
 
 ---
 
-## 7. Telemetría IoT, Simulador y WebSocket
+## 7. Telemetría IoT, Simulador y WebSocket (`/api/v1/telemetry` + `/ws/live`)
 
-- **Ingesta Node-RED / MQTT:** `POST /api/v1/telemetry/ingest` (ejecuta motor IA Z-Score/MAD en < 200 ms, evalúa reglas de umbral y difunde por WebSocket).
-- **Estado del bus IoT:** `GET /api/v1/telemetry/status` (`ACTIVO` si heartbeat < 45 s).
+- **Ingesta Node-RED / MQTT:** `POST /api/v1/telemetry/ingest` (ejecuta motor IA Z-Score/MAD en < 200 ms, evalúa reglas de umbral, dispara **alerta preventiva automática si batería < 25%** sin duplicados y difunde por WebSocket).
+- **Estado del bus IoT:** `GET /api/v1/telemetry/status` (`ACTIVO` si heartbeat < 45 s; persiste estado play/pausa definido por el administrador).
 - **Control Simulador:** `POST /api/v1/telemetry/simulator/config`, `/inject`, `/scenario` (`motosierra`, `pico_termico`, `avistamiento_ocelote`, `bateria_baja`, `normal`).
-- **Streaming en vivo:** `WS /ws/live` (eventos `measurement`, `alert`, `biotic_sighting`).
+- **Streaming en vivo (`WS /ws/live`):** eventos `measurement`, `alert`, `biotic_sighting`, `new_suggestion` y `suggestion_updated`.
 - **Tópico MQTT:** `ecovision/colombia/{departamento}/{dispositivo_id}/telemetry`.
 
 ---
 
-## 8. Administración y Auditoría (`/api/v1/admin`)
+## 8. Administración, Solicitudes de Usuarios y Auditoría (`/api/v1/admin`)
 
 | Método | Ruta | Acceso | Descripción |
 | :--- | :--- | :--- | :--- |
-| `GET` / `PATCH` | `/api/v1/admin/usuarios` | Administrador | Gestión de cuentas (con `codigo_usuario` y `uuid_publico`), asignación de roles y activación/desactivación. |
+| `GET` | `/api/v1/admin/solicitudes` | Administrador | Lista solicitudes filtrables por estado (`Pendiente`, `Activo`, `Rechazado`) con conteo de solicitudes por IP en 24h y contadores por pestaña. |
+| `POST` | `/api/v1/admin/solicitudes/{id}/aprobar` | Administrador | Aprueba solicitud, asigna rol final + departamento/reserva, genera `USR-{ROL}-{###}` y registra en auditoría. |
+| `POST` | `/api/v1/admin/solicitudes/{id}/rechazar` | Administrador | Rechaza solicitud exigiendo `motivo_rechazo` >= 10 caracteres (mantiene `codigo_usuario = NULL`). |
+| `GET` / `PATCH` | `/api/v1/admin/usuarios` | Administrador | Gestión de usuarios, rol, departamento/reserva y estado activo. **Protección RBAC:** bloquea auto-inactivación y prohíbe inactivar o degradar a otro `Administrador`. |
 | `GET` | `/api/v1/admin/auditoria` | Administrador | Bitácora inmutable de acciones críticas con `usuario_codigo`, fecha UTC e IP. |
-| `GET` | `/api/v1/admin/kpis` | Administrador | Resumen ejecutivo de mediciones, anomalías IA y alertas. |
+| `GET` | `/api/v1/admin/kpis` | Administrador | Resumen ejecutivo de mediciones, anomalías IA, alertas resueltas y usuarios activos. |
+
+---
+
+## 9. Sugerencias y Mejoras (`/api/v1/sugerencias`)
+
+| Método | Ruta | Acceso | Descripción |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/v1/sugerencias` | Todos los roles | Envía sugerencia (`categoria`, `asunto`, `mensaje`, `imagen_base64` opcional) y notifica en vivo al Administrador por WebSocket (`new_suggestion`). |
+| `GET` | `/api/v1/sugerencias/mias` | Todos los roles | Devuelve únicamente las sugerencias enviadas por el usuario autenticado y la respuesta administrativa. |
+| `GET` | `/api/v1/sugerencias` | Administrador | Bandeja global filtrable por estado (`Nueva`, `En Revision`, `Implementada`, `Descartada`) con contadores. |
+| `PATCH` | `/api/v1/sugerencias/{id}` | Administrador | Actualiza estado y respuesta administrativa, difundiendo `suggestion_updated` por WebSocket. |

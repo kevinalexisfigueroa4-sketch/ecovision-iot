@@ -1,7 +1,7 @@
 -- ============================================================================
 -- EcoVision — Esquema de Base de Datos Relacional (MySQL / MariaDB)
--- Normalización: Tercera Forma Normal (3FN) — 12 Tablas según MER oficial
--- Estándar SRS: ISO/IEC/IEEE 29148:2018 (v3.0)
+-- Normalización: Tercera Forma Normal (3FN) — 13 Tablas según MER oficial v3.1
+-- Estándar SRS: ISO/IEC/IEEE 29148:2018 (v3.1)
 -- ============================================================================
 
 CREATE DATABASE IF NOT EXISTS ecovision_db
@@ -39,6 +39,9 @@ CREATE TABLE IF NOT EXISTS usuarios (
   fecha_aceptacion_terminos DATETIME NULL,
   token_recuperacion VARCHAR(255) NULL,
   expiracion_token DATETIME NULL,
+  avatar_base64 MEDIUMTEXT NULL,
+  portada_base64 MEDIUMTEXT NULL,
+  portada_pos_y INT NOT NULL DEFAULT 50,
   activo BOOLEAN NOT NULL DEFAULT TRUE,
   INDEX idx_usuarios_ip_fecha (ip_solicitud, fecha_solicitud),
   CONSTRAINT fk_usuarios_rol FOREIGN KEY (id_rol) REFERENCES roles(id_rol),

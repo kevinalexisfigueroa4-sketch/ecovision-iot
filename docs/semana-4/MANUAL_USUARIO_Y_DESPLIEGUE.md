@@ -30,7 +30,7 @@
 2. **Alertas e IA (`/alertas`):** Detección automática de anomalías IA (Z-Score/MAD), reglas de umbral personalizadas y **alerta preventiva automática por batería baja (< 25%)** con resolución auditable (nota técnica >= 10 caracteres).
 3. **Solicitudes de Usuarios (`/admin/solicitudes`):** Bandeja exclusiva de Administrador/a para aprobar (con asignación de rol, departamento, reserva y generación automática de `USR-ADM/BIO/GUA-###`), rechazar con motivo o editar asignaciones.
 4. **Sugerencias y Mejoras (`/sugerencias`):** Envío de propuestas con imagen opcional desde cualquier rol, entrega en tiempo real al Administrador/a por WebSocket y filtros interactivos por estado (*En Espera / Nuevas*, *En Revisión*, *Implementadas*, *Descartadas*).
-5. **Perfil Personalizable y Diseño 100% Responsivo (`/admin`):** Avatar y foto de portada personalizables con encuadre vertical y vista ampliada, modo oscuro persistente por usuario (manteniendo Login/Registro en modo claro) y adaptación completa a celular y tablet (menú deslizable, barra auto-ocultable al hacer scroll y tablas convertidas a tarjetas).
+5. **Perfil Personalizable y Diseño 100% Responsivo (`/admin`):** Ubicado al final del menú lateral (debajo de Sugerencias). Avatar, foto de portada y encuadre vertical **guardados permanentemente en MySQL** (`PATCH /api/v1/auth/me/media`) para sincronizarse en cualquier PC o celular, modo oscuro persistente por usuario (manteniendo Login/Registro en modo claro) y adaptación completa a celular y tablet (menú deslizable, barra auto-ocultable al hacer scroll y tablas convertidas a tarjetas).
 
 ---
 
