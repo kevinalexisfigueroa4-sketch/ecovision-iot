@@ -1,7 +1,15 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { apiRequest, getToken, setToken } from "../api/client";
+import { setStoredAvatar, setStoredCover, setStoredCoverPosition } from "../utils/profileStorage";
 
 const AuthContext = createContext(null);
+
+function syncUserMediaToCache(u) {
+  if (!u?.correo) return;
+  if ("avatar_base64" in u) setStoredAvatar(u.correo, u.avatar_base64 || null);
+  if ("portada_base64" in u) setStoredCover(u.correo, u.portada_base64 || null);
+  if (typeof u.portada_pos_y === "number") setStoredCoverPosition(u.correo, u.portada_pos_y);
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -14,7 +22,10 @@ export function AuthProvider({ children }) {
       return;
     }
     apiRequest("/api/v1/auth/me")
-      .then((u) => setUser(u))
+      .then((u) => {
+        syncUserMediaToCache(u);
+        setUser(u);
+      })
       .catch(() => {
         setToken(null);
         setUser(null);
@@ -24,6 +35,7 @@ export function AuthProvider({ children }) {
 
   const loginSuccess = (data) => {
     setToken(data.access_token);
+    syncUserMediaToCache(data.user);
     setUser(data.user);
   };
 

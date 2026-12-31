@@ -78,6 +78,15 @@ def ensure_user_code_columns_and_backfill(engine: Engine, db: Session) -> None:
         ("aprobado_por", "ALTER TABLE usuarios ADD COLUMN aprobado_por INTEGER"),
         ("fecha_revision", "ALTER TABLE usuarios ADD COLUMN fecha_revision DATETIME"),
         ("motivo_rechazo", "ALTER TABLE usuarios ADD COLUMN motivo_rechazo TEXT"),
+        (
+            "avatar_base64",
+            f"ALTER TABLE usuarios ADD COLUMN avatar_base64 {'TEXT' if dialect == 'sqlite' else 'MEDIUMTEXT'}",
+        ),
+        (
+            "portada_base64",
+            f"ALTER TABLE usuarios ADD COLUMN portada_base64 {'TEXT' if dialect == 'sqlite' else 'MEDIUMTEXT'}",
+        ),
+        ("portada_pos_y", "ALTER TABLE usuarios ADD COLUMN portada_pos_y INT NOT NULL DEFAULT 50"),
     ]
 
     with engine.begin() as conn:

@@ -17,6 +17,8 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { apiRequest } from "../api/client";
+import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { formatRoleLabel } from "../utils/roleLabel";
 import {
@@ -78,10 +80,13 @@ export default function ProfileCard({
 }) {
   const fileInputRef = useRef(null);
   const coverInputRef = useRef(null);
+  const { setUser } = useAuth();
   const { isDark, toggleTheme } = useTheme();
-  const [avatarUrl, setAvatarUrl] = useState(() => getStoredAvatar(profile?.correo));
-  const [coverUrl, setCoverUrl] = useState(() => getStoredCover(profile?.correo));
-  const [coverPosY, setCoverPosY] = useState(() => getStoredCoverPosition(profile?.correo));
+  const [avatarUrl, setAvatarUrl] = useState(() => profile?.avatar_base64 || getStoredAvatar(profile?.correo));
+  const [coverUrl, setCoverUrl] = useState(() => profile?.portada_base64 || getStoredCover(profile?.correo));
+  const [coverPosY, setCoverPosY] = useState(() =>
+    typeof profile?.portada_pos_y === "number" ? profile.portada_pos_y : getStoredCoverPosition(profile?.correo)
+  );
   const [repositioning, setRepositioning] = useState(false);
   const [photoError, setPhotoError] = useState("");
   const [copiedCode, setCopiedCode] = useState(false);
@@ -211,6 +216,15 @@ export default function ProfileCard({
     };
   }, [profile?.correo]);
 
+  const persistMedia = async (body) => {
+    try {
+      const updated = await apiRequest("/api/v1/auth/me/media", { method: "PATCH", body });
+      if (updated) setUser?.(updated);
+    } catch {
+      // Mantiene copia local en caché si hay error temporal de red
+    }
+  };
+
   const handleCoverChange = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -224,6 +238,7 @@ export default function ProfileCard({
       const dataUrl = await resizeImageToDataUrl(file, 1600);
       setStoredCover(profile?.correo, dataUrl);
       setCoverUrl(dataUrl);
+      await persistMedia({ portada_base64: dataUrl });
     } catch (err) {
       setPhotoError(err.message || "No se pudo cargar la foto de portada.");
     }
@@ -233,6 +248,7 @@ export default function ProfileCard({
     setStoredCover(profile?.correo, null);
     setCoverUrl(null);
     setPhotoError("");
+    persistMedia({ portada_base64: null });
   };
 
   const handleFileChange = async (e) => {
@@ -248,6 +264,7 @@ export default function ProfileCard({
       const dataUrl = await resizeImageToDataUrl(file, 640);
       setStoredAvatar(profile?.correo, dataUrl);
       setAvatarUrl(dataUrl);
+      await persistMedia({ avatar_base64: dataUrl });
     } catch (err) {
       setPhotoError(err.message || "No se pudo cargar la foto.");
     }
@@ -257,6 +274,7 @@ export default function ProfileCard({
     setStoredAvatar(profile?.correo, null);
     setAvatarUrl(null);
     setPhotoError("");
+    persistMedia({ avatar_base64: null });
   };
 
   if (isHero) {
@@ -377,6 +395,7 @@ export default function ProfileCard({
                     onClick={() => {
                       setStoredCoverPosition(profile?.correo, coverPosY);
                       setRepositioning(false);
+                      persistMedia({ portada_pos_y: coverPosY });
                     }}
                     className="px-2.5 py-1 rounded-lg bg-emerald text-white text-[11px] font-semibold hover:bg-emerald-hover transition cursor-pointer"
                   >

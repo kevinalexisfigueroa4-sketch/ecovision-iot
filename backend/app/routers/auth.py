@@ -1,6 +1,8 @@
 from datetime import timedelta
 import secrets
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -45,6 +47,9 @@ def _serialize_user(user: Usuario) -> dict:
         "fecha_aceptacion_terminos": (
             user.fecha_aceptacion_terminos.isoformat() + "Z" if user.fecha_aceptacion_terminos else None
         ),
+        "avatar_base64": user.avatar_base64,
+        "portada_base64": user.portada_base64,
+        "portada_pos_y": user.portada_pos_y if user.portada_pos_y is not None else 50,
         "activo": bool(user.activo),
     }
 
@@ -197,8 +202,37 @@ def reset_password(payload: ResetPasswordRequest, request: Request, db: Session 
     return {"message": "Contraseña actualizada correctamente"}
 
 
+class ProfileMediaUpdate(BaseModel):
+    avatar_base64: Optional[str] = Field(default=None, max_length=4_500_000)
+    portada_base64: Optional[str] = Field(default=None, max_length=6_000_000)
+    portada_pos_y: Optional[int] = Field(default=None, ge=0, le=100)
+
+
 @router.get("/me")
 def get_profile(current_user: Usuario = Depends(get_current_user)):
+    return _serialize_user(current_user)
+
+
+@router.patch("/me/media")
+def update_profile_media(
+    payload: ProfileMediaUpdate,
+    current_user: Usuario = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Guarda el avatar, la foto de portada y el encuadre vertical del perfil en la base de datos."""
+    fields = payload.model_fields_set
+    if "avatar_base64" in fields:
+        if payload.avatar_base64 and not payload.avatar_base64.startswith("data:image/"):
+            raise HTTPException(status_code=400, detail="Formato de imagen de avatar no válido")
+        current_user.avatar_base64 = payload.avatar_base64
+    if "portada_base64" in fields:
+        if payload.portada_base64 and not payload.portada_base64.startswith("data:image/"):
+            raise HTTPException(status_code=400, detail="Formato de imagen de portada no válido")
+        current_user.portada_base64 = payload.portada_base64
+    if "portada_pos_y" in fields and payload.portada_pos_y is not None:
+        current_user.portada_pos_y = max(0, min(100, int(payload.portada_pos_y)))
+    db.commit()
+    db.refresh(current_user)
     return _serialize_user(current_user)
 
 

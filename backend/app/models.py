@@ -12,6 +12,7 @@ from sqlalchemy import (
     String,
     Text,
 )
+from sqlalchemy.dialects.mysql import MEDIUMTEXT
 from sqlalchemy.orm import relationship
 
 from app.database import Base
@@ -58,6 +59,9 @@ class Usuario(Base):
     fecha_aceptacion_terminos = Column(DateTime, nullable=True)
     token_recuperacion = Column(String(255), nullable=True)
     expiracion_token = Column(DateTime, nullable=True)
+    avatar_base64 = Column(Text().with_variant(MEDIUMTEXT, "mysql"), nullable=True)
+    portada_base64 = Column(Text().with_variant(MEDIUMTEXT, "mysql"), nullable=True)
+    portada_pos_y = Column(Integer, nullable=False, default=50)
     activo = Column(Boolean, nullable=False, default=True)
 
     rol = relationship("Rol", back_populates="usuarios")
